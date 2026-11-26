@@ -21,6 +21,53 @@ data: # 이 객체에 넣을 내용
       rm -rf /tmp/aws /tmp/awscliv2.zip
     fi
 ---
+# 화면에서 만들던 Jenkins URL 과 잡 3개. github-gitops 토큰은 여기 넣지 않음.
+apiVersion: v1
+kind: ConfigMap
+metadata: # 이름·라벨·소속
+  name: jenkins-casc
+  namespace: jenkins
+data: # 이 객체에 넣을 내용
+  jenkins.yaml: | # Configuration as Code. 기동 시 이 파일을 적용
+    unclassified:
+      location:
+        url: https://jenkins.52.78.20.70.nip.io/
+    jobs:
+      - script: |
+          ['react-note-ci': 'https://github.com/sk4cks/react-note.git',
+           'react-note-api-ci': 'https://github.com/sk4cks/react-note-api.git',
+           'auth-server-ci': 'https://github.com/sk4cks/spring-authorization-server.git'
+          ].each { name, repo ->
+            pipelineJob(name) {
+              logRotator {
+                numToKeep(1)
+                artifactNumToKeep(1)
+              }
+              properties {
+                pipelineTriggers {
+                  triggers {
+                    githubPush()
+                  }
+                }
+              }
+              definition {
+                cpsScm {
+                  lightweight(true)
+                  scm {
+                    git {
+                      remote {
+                        url(repo)
+                        credentials('github-gitops')
+                      }
+                      branches('*/main')
+                    }
+                  }
+                  scriptPath('Jenkinsfile')
+                }
+              }
+            }
+          }
+---
 apiVersion: v1
 kind: PersistentVolumeClaim # Jenkins 홈 디스크 요청. local-path 라 만든 노드에 고정
 metadata: # 이름·라벨·소속
@@ -56,8 +103,9 @@ spec: # 이 객체의 동작 정의
           image: jenkins/jenkins:lts-jdk17 # Jenkins LTS, JDK 17
           command: ["/bin/bash", "-c"] # 이미지 기본 명령 대신 이 명령 실행
           args: # 실행 인자
-            - | # 도구 설치 후 Jenkins 프로세스로 교체
+            - | # 도구·플러그인 설치 후 Jenkins 프로세스로 교체
               bash /scripts/install-ci-tools.sh
+              jenkins-plugin-cli --plugins configuration-as-code job-dsl
               exec /usr/local/bin/jenkins.sh
           ports: # 수신 포트 목록
             - containerPort: 8080 # 웹 화면
@@ -66,7 +114,9 @@ spec: # 이 객체의 동작 정의
               name: agent
           env: # 개별 환경변수 목록
             - name: JAVA_OPTS # JVM 옵션
-              value: "-Djenkins.install.runSetupWizard=true" # 처음 기동 시 설치 마법사 표시
+              value: "-Djenkins.install.runSetupWizard=false" # 관리자 계정은 디스크에 있음. 마법사 생략
+            - name: CASC_JENKINS_CONFIG # Configuration as Code 파일 경로
+              value: /var/jenkins_casc/jenkins.yaml
           volumeMounts: # 컨테이너 안에 연결할 경로
             - name: jenkins-home
               mountPath: /var/jenkins_home # 설정·잡 저장 경로
@@ -74,6 +124,9 @@ spec: # 이 객체의 동작 정의
               mountPath: /var/run/docker.sock # 앱 서버 Docker 소켓. 이미지 빌드용
             - name: ci-scripts
               mountPath: /scripts # 설치 스크립트 마운트 경로
+              readOnly: true # 읽기 전용
+            - name: jenkins-casc
+              mountPath: /var/jenkins_casc # URL 과 잡 정의
               readOnly: true # 읽기 전용
           resources: # 자원 요청과 상한
             requests: # 스케줄에 필요한 최소량
@@ -97,6 +150,9 @@ spec: # 이 객체의 동작 정의
           configMap:
             name: jenkins-ci-scripts
             defaultMode: 0755 # 마운트한 파일을 실행 가능하게 설정
+        - name: jenkins-casc
+          configMap:
+            name: jenkins-casc # URL 과 잡 3개
 ---
 apiVersion: v1
 kind: Service

@@ -85,15 +85,14 @@ sudo k3s kubectl exec -n jenkins deploy/jenkins -- \
 
 ## 4. Jenkins 초기 설정
 
+잡 이름, Git 주소, `*/main`, GitHub push 트리거는 `jenkins/k8s/jenkins.yaml`의 ConfigMap `jenkins-casc`에 있다. 파드가 뜰 때 그 파일을 적용한다. 토큰은 Git에 넣지 않는다.
+
 1. **Install suggested plugins**
 2. **Credentials** → `github-gitops`
    - Kind: Username with password **또는** SSH key
-   - GitHub PAT (`repo` scope) — `react-note-deploy` push용
+   - GitHub PAT (`repo` scope) — `react-note-deploy` push용. 이 값은 화면에서만 유지
 3. **Manage Jenkins → Tools**
    - JDK 17 (이미 이미지에 포함)
-4. **New Item ×3** — Pipeline, 이름 예: `react-note-ci`, `react-note-api-ci`, `auth-server-ci`
-5. **Pipeline** → Definition: **Pipeline script from SCM**
-   - 각 **앱 repo** Git URL, branch `main`, Script Path `Jenkinsfile`
 
 각 앱 repo 루트에 Jenkinsfile 복사:
 
@@ -102,8 +101,6 @@ sudo k3s kubectl exec -n jenkins deploy/jenkins -- \
 | react-note | `jenkins/Jenkinsfile.react-note` → `Jenkinsfile` |
 | react-note-api | `jenkins/Jenkinsfile.api` |
 | spring-authorization-server | `jenkins/Jenkinsfile.auth-server` |
-
-6. **Build Triggers** — GitHub hook (webhook) 또는 **Poll SCM** `H/5 * * * *`
 
 ---
 
@@ -236,5 +233,4 @@ sudo docker system prune -af   # 사용 안 하는 이미지·캐시 삭제 (주
 ## 9. 다음
 
 - 멀티브랜치 Pipeline
-- Jenkins Configuration as Code
 - Java 21 이미지
