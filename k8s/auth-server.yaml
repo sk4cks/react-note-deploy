@@ -15,7 +15,7 @@ spec: # 이 객체의 동작 정의
     spec: # 이 객체의 동작 정의
       containers: # 파드 안에서 실행할 컨테이너 목록
         - name: auth-server
-          image: 019511184889.dkr.ecr.ap-northeast-2.amazonaws.com/auth-server:1 # ECR 이미지와 태그
+          image: 019511184889.dkr.ecr.ap-northeast-2.amazonaws.com/auth-server:2
           ports: # 수신 포트 목록
             - containerPort: 9000 # 인증 서버 수신 포트
           env: # 개별 환경변수 목록
