@@ -15,7 +15,7 @@ spec: # 이 객체의 동작 정의
     spec: # 이 객체의 동작 정의
       containers: # 파드 안에서 실행할 컨테이너 목록
         - name: react-note-api
-          image: 019511184889.dkr.ecr.ap-northeast-2.amazonaws.com/react-note-api:3
+          image: 019511184889.dkr.ecr.ap-northeast-2.amazonaws.com/react-note-api:4
           ports: # 수신 포트 목록
             - containerPort: 8082 # Spring 수신 포트
           envFrom: # 다른 객체의 값을 환경변수로 한꺼번에 주입
