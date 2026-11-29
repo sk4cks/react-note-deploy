@@ -17,7 +17,7 @@ spec: # 이 객체의 동작 정의
     spec: # 이 객체의 동작 정의
       containers: # 파드 안에서 실행할 컨테이너 목록
         - name: react-note # 컨테이너 이름
-          image: 019511184889.dkr.ecr.ap-northeast-2.amazonaws.com/react-note:2
+          image: 019511184889.dkr.ecr.ap-northeast-2.amazonaws.com/react-note:3
           ports: # 수신 포트 목록
             - containerPort: 80 # nginx 수신 포트
       nodeSelector: # 배치할 노드 조건
