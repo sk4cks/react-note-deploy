@@ -38,9 +38,15 @@ pipeline {
           withCredentials([usernamePassword(credentialsId: 'github-gitops', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
             sh """
               sed -i 's|image: ${ECR_URI}:.*|image: ${ECR_URI}:${BUILD_NUMBER}|' k8s/${GITOPS_MANIFEST}.yaml
+              if [ -f k8s/file-server.yaml ]; then
+                sed -i 's|image: ${ECR_URI}:.*|image: ${ECR_URI}:${BUILD_NUMBER}|' k8s/file-server.yaml
+              fi
               git config user.email 'jenkins@local'
               git config user.name 'jenkins'
               git add k8s/${GITOPS_MANIFEST}.yaml
+              if [ -f k8s/file-server.yaml ]; then
+                git add k8s/file-server.yaml
+              fi
               git diff --cached --quiet || git commit -m 'ci(auth): image ${BUILD_NUMBER}'
               git remote set-url origin https://\${GH_USER}:\${GH_TOKEN}@github.com/sk4cks/react-note-deploy.git
               git push origin main

@@ -1,0 +1,81 @@
+# 프로필 사진 파일. API 는 이 주소로 호출하고, 디스크는 이 파드만 연다.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: # 이름·라벨·소속
+  name: files
+  namespace: note
+spec: # 이 객체의 동작 정의
+  accessModes: # 디스크를 열고 쓰는 방식
+    - ReadWriteOnce # 노드 하나에서만 읽기/쓰기. local-path 는 그 노드에 고정
+  storageClassName: local-path # k3s 로컬 디스크 프로비저너
+  resources: # 자원 요청과 상한
+    requests: # 스케줄에 필요한 최소량
+      storage: 1Gi # 요청 용량
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: # 이름·라벨·소속
+  name: file-server
+  namespace: note
+spec: # 이 객체의 동작 정의
+  replicas: 1 # 유지할 파드 수
+  strategy: # 파드를 교체하는 방식
+    type: Recreate # 파일 디스크를 두 파드가 동시에 못 잡아서 이전 파드 종료 후 생성
+  selector: # 대상 파드를 고르는 조건
+    matchLabels: # 라벨이 모두 같아야 선택
+      app: file-server
+  template: # 새로 만들 파드의 틀
+    metadata: # 이름·라벨·소속
+      labels: # 객체에 붙이는 표시
+        app: file-server
+    spec: # 이 객체의 동작 정의
+      containers: # 파드 안에서 실행할 컨테이너 목록
+        - name: file-server
+          image: 019511184889.dkr.ecr.ap-northeast-2.amazonaws.com/auth-server:3
+          ports: # 수신 포트 목록
+            - containerPort: 9010 # 파일 서버 수신 포트
+          env: # 개별 환경변수 목록
+            - name: APP_ROLE # file-server 이면 인증 서버 대신 파일 서버 기동
+              value: file-server
+            - name: SERVER_PORT # 서버가 바인드할 포트
+              value: "9010"
+            - name: FILE_SERVER_DIR # 파일 루트. 프로필 사진은 profile-image 하위
+              value: /var/note/files
+            - name: AUTH_INTERNAL_API_KEY # 인증 서버와 같은 내부 호출 키
+              valueFrom: # 값을 다른 객체에서 조회
+                configMapKeyRef: # ConfigMap 의 키를 값으로 사용
+                  name: react-note-api-config
+                  key: AUTH_INTERNAL_API_KEY
+          volumeMounts: # 컨테이너 안에 연결할 경로
+            - name: files
+              mountPath: /var/note/files # 파일 디스크
+          readinessProbe: # 트래픽을 받아도 되는지 확인
+            httpGet: # HTTP 로 상태 확인
+              path: /health # 준비 확인 경로
+              port: 9010 # 파일 서버 포트
+            initialDelaySeconds: 5 # 첫 확인 전 대기
+            periodSeconds: 10 # 확인 간격
+          resources: # 자원 요청과 상한
+            requests: # 스케줄에 필요한 최소량
+              memory: 128Mi # 스케줄 최소 메모리
+              cpu: 50m # 스케줄 최소 CPU. 1000m = 1코어
+            limits: # 사용 상한
+              memory: 256Mi # 메모리 상한
+      nodeSelector: # 배치할 노드 조건
+        node-role.kubernetes.io/control-plane: "true" # 앱 서버만 선택
+      volumes: # 파드에 붙일 저장소 목록
+        - name: files
+          persistentVolumeClaim: # 요청해 둔 디스크 연결
+            claimName: files # 위에서 만든 PVC 이름
+---
+apiVersion: v1
+kind: Service
+metadata: # 이름·라벨·소속
+  name: file-server # DNS 이름 file-server.note.svc.cluster.local
+  namespace: note
+spec: # 이 객체의 동작 정의
+  selector: # 대상 파드를 고르는 조건
+    app: file-server # 이 라벨 파드로 트래픽 전달
+  ports: # 수신 포트 목록
+    - port: 9010 # 서비스 포트
+      targetPort: 9010 # 컨테이너 포트
