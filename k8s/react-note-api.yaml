@@ -1,3 +1,17 @@
+# 프로필 사진 디스크. API 파드만 연결. 파일은 /var/note/files/profile-image.
+apiVersion: v1
+kind: PersistentVolumeClaim # 디스크 요청
+metadata: # 이름·라벨·소속
+  name: files
+  namespace: note
+spec: # 이 객체의 동작 정의
+  accessModes: # 디스크를 열고 쓰는 방식
+    - ReadWriteOnce # 노드 하나에서만 읽기/쓰기. local-path 는 그 노드에 고정
+  storageClassName: local-path # k3s 로컬 디스크 프로비저너
+  resources: # 자원 요청과 상한
+    requests: # 스케줄에 필요한 최소량
+      storage: 1Gi # 요청 용량
+---
 apiVersion: apps/v1
 kind: Deployment # API(BFF) 파드를 유지하는 컨트롤러
 metadata: # 이름·라벨·소속
@@ -5,6 +19,8 @@ metadata: # 이름·라벨·소속
   namespace: note
 spec: # 이 객체의 동작 정의
   replicas: 1 # 유지할 파드 수
+  strategy: # 파드를 교체하는 방식
+    type: Recreate # 파일 디스크를 두 파드가 동시에 못 잡아서 이전 파드 종료 후 생성
   selector: # 대상 파드를 고르는 조건
     matchLabels: # 라벨이 모두 같아야 선택
       app: react-note-api # 이 라벨 파드만 관리
@@ -24,13 +40,25 @@ spec: # 이 객체의 동작 정의
           env: # 개별 환경변수 목록
             - name: SPRING_PROFILES_ACTIVE # 사용할 Spring 프로필 이름
               value: k8s # application-k8s.yml 선택
+            - name: SPRING_DATASOURCE_PASSWORD # 파일 테이블용 Postgres 비밀번호
+              valueFrom: # 값을 다른 객체에서 조회
+                secretKeyRef: # Secret 의 키를 값으로 사용
+                  name: postgres
+                  key: POSTGRES_PASSWORD
             - name: MAIL_PROVIDER # envFrom 과 키가 같으면 이 값이 우선
               valueFrom: # 값을 다른 객체에서 조회
                 configMapKeyRef: # ConfigMap 의 키를 값으로 사용
                   name: react-note-api-config # 값을 가져올 ConfigMap
                   key: MAIL_PROVIDER # 그 안의 키
+          volumeMounts: # 컨테이너 안에 연결할 경로
+            - name: files
+              mountPath: /var/note/files # 프로필 사진 디스크. FILE_DIR 과 같은 경로
       nodeSelector: # 배치할 노드 조건
         node-role.kubernetes.io/control-plane: "true" # 앱 서버만 선택
+      volumes: # 파드에 붙일 저장소 목록
+        - name: files
+          persistentVolumeClaim: # 요청해 둔 디스크 연결
+            claimName: files # 위에서 만든 PVC 이름
 ---
 apiVersion: v1
 kind: Service

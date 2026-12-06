@@ -190,5 +190,5 @@ tail -20 /var/log/note-boot-k3s-cleanup.log
 - **Cloudflare + 도메인** — nip.io 대체
 - (유지) **SNS 가입 메일함 비밀번호** — 가입마다 난수를 Mailcow에 넣고 `MAILBOX_PASSWORD_ENC`에만 저장. 앱 IMAP용. 사용자에게 비밀번호를 묻거나 Mailcow 웹 로그인을 열지 않음.
 - **회원탈퇴** — `/account` 내 계정 페이지 아래. 메일함 삭제 후 `DEL_YN`. 로컬 계정만 비밀번호 변경. 인증·API·프론트 이미지 재빌드 후 사이트 반영.
-- **프로필 메뉴** — 코드는 상단 우측 사진, 클릭 시 계정정보·로그아웃, 계정 화면에서 사진 등록. 저장·조회·삭제는 API가 한다. 로컬은 `/Users/sk4cks/files/profile-image`. 클러스터는 API가 `http://file-server.note.svc.cluster.local:9010/files/profile-image` 를 호출하고, 파일은 파일 서버 디스크 `/var/note/files/profile-image`. 인증 서버 프로세스는 파일을 다루지 않는다. 사이트 반영은 auth·api·프론트 이미지 재빌드와 `k8s/file-server.yaml` 반영 후. 파일 서버는 새 auth 이미지에만 있으므로, 이미지 빌드 전에 yaml만 올리면 안 됨.
+- **프로필 메뉴** — 코드는 상단 우측 사진, 클릭 시 계정정보·로그아웃, 계정 화면에서 사진 등록. 바이트는 API가 설정 폴더에 쓴다. 로컬은 `~/files/profile-image`. 클러스터는 API 파드의 `/var/note/files/profile-image`. 파일 행은 API `SYS_FILE`. 프로필은 `PROFILE_FILE_GROUP_SEQ`만 연결. 인증 서버는 파일을 다루지 않는다. 사진을 바꿔도 그룹 순번은 유지. 인증 서버는 파일 바이트를 다루지 않는다. 사이트 반영은 auth·api·프론트 이미지 재빌드와 yaml 반영 후.
 - (완료) Argo CD / Jenkins / 서울 ECR / SNS OAuth redirect

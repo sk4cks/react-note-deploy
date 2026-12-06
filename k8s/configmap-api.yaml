@@ -7,7 +7,7 @@ data: # 이 객체에 넣을 내용
   AUTH_SERVER_BASE_URL: "http://auth-server.note.svc.cluster.local:9000/authorization-api" # 클러스터 안에서 API 가 Auth 를 부르는 주소
   AUTH_SERVER_PUBLIC_URL: "https://auth.52.78.20.70.nip.io/authorization-api" # 브라우저와 SNS redirect 에 보이는 주소
   AUTH_INTERNAL_API_KEY: "dev-internal-key" # API 와 Auth 내부 호출 키. 브라우저로 나가지 않음
-  FILE_SERVER_URL: "http://file-server.note.svc.cluster.local:9010" # 파일 서버 주소. API 가 profile-image 경로로 호출
+  FILE_DIR: "/var/note/files" # 프로필 사진 루트. API 파드에 붙은 디스크. 사진은 profile-image 하위
   MAIL_PROVIDER: "imap" # imap 이면 Mailcow, gmail 이면 Gmail API
   AI_BASE_URL: "http://vllm.note.svc.cluster.local:8000" # vLLM 주소. 끝에 /v1 없음. API 가 /v1/chat/completions 를 붙임
   AI_API_KEY: "local" # vLLM --api-key 와 같은 값
